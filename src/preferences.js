@@ -1,4 +1,5 @@
 const storageKey = 'sahaay-settings';
+export const accessibilityKey = 'sahaay_accessibility_v1';
 
 export const geminiVoices = [
   ['Kore', 'Kore (Firm, clear)'],
@@ -37,25 +38,46 @@ export const modes = [
   ['cognitive', 'text', 'Simplified help', 'Shorter assistant replies and simpler instructions.'],
 ];
 
-function readSettings() {
+/**
+ * Validate and normalize the 7 accessibility & tool preferences synced with Supabase.
+ */
+export function normalizeAccessibilitySettings(saved = {}) {
+  const source = saved && typeof saved === 'object' ? saved : {};
+  return {
+    language: languages.some(([code]) => code === source.language) ? source.language : defaults.language,
+    size: ['default', 'large', 'extra'].includes(source.size) ? source.size : defaults.size,
+    contrast: source.contrast === true,
+    modes: Array.isArray(source.modes) ? modes.map(([mode]) => mode).filter(mode => source.modes.includes(mode)) : [],
+    flowMode: source.flowMode !== false,
+    autoSpeakImages: source.autoSpeakImages !== false,
+    geminiVoice: geminiVoices.some(([voice]) => voice === source.geminiVoice) ? source.geminiVoice : defaults.geminiVoice,
+  };
+}
+
+/**
+ * Return a plain object of accessibility preferences safe for Supabase user_metadata (excludes API keys).
+ */
+export function accountPreferencesSnapshot(source = settings) {
+  return normalizeAccessibilitySettings(source);
+}
+
+function readRawLocal() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (!saved || typeof saved !== 'object') return { ...defaults };
-    return {
-      language: languages.some(([code]) => code === saved.language) ? saved.language : defaults.language,
-      size: ['default', 'large', 'extra'].includes(saved.size) ? saved.size : defaults.size,
-      contrast: saved.contrast === true,
-      modes: Array.isArray(saved.modes) ? modes.map(([mode]) => mode).filter(mode => saved.modes.includes(mode)) : [],
-      flowMode: saved.flowMode !== false,
-      autoSpeakImages: saved.autoSpeakImages !== false,
-      geminiVoice: geminiVoices.some(([voice]) => voice === saved.geminiVoice) ? saved.geminiVoice : defaults.geminiVoice,
-      wisprToken: typeof saved.wisprToken === 'string' ? saved.wisprToken : '',
-      wisprEndpoint: typeof saved.wisprEndpoint === 'string' ? saved.wisprEndpoint : '',
-      geminiKey: typeof saved.geminiKey === 'string' ? saved.geminiKey : '',
-    };
+    return saved && typeof saved === 'object' ? saved : {};
   } catch {
-    return { ...defaults };
+    return {};
   }
+}
+
+function readSettings() {
+  const saved = readRawLocal();
+  return {
+    ...normalizeAccessibilitySettings(saved),
+    wisprToken: typeof saved.wisprToken === 'string' ? saved.wisprToken : '',
+    wisprEndpoint: typeof saved.wisprEndpoint === 'string' ? saved.wisprEndpoint : '',
+    geminiKey: typeof saved.geminiKey === 'string' ? saved.geminiKey : '',
+  };
 }
 
 export const settings = readSettings();
@@ -79,5 +101,34 @@ export function applySettings() {
 export function updateSettings(patch) {
   Object.assign(settings, patch);
   try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch {}
+  applySettings();
+}
+
+/**
+ * Apply account-synced accessibility preferences in memory while preserving device-local API keys.
+ */
+export function setAccountSettings(saved = {}) {
+  Object.assign(settings, normalizeAccessibilitySettings(saved));
+  applySettings();
+}
+
+/**
+ * Persist device-local API keys in localStorage without sending them to Supabase or overwriting guest prefs.
+ */
+export function updateLocalKeys(patch) {
+  const localPatch = {};
+  for (const key of ['geminiKey', 'wisprToken', 'wisprEndpoint']) {
+    if (Object.hasOwn(patch, key)) localPatch[key] = patch[key];
+  }
+  Object.assign(settings, localPatch);
+  const existing = readRawLocal();
+  try { localStorage.setItem(storageKey, JSON.stringify({ ...existing, ...localPatch })); } catch {}
+}
+
+/**
+ * Restore local guest preferences and API keys when signing out.
+ */
+export function restoreLocalSettings() {
+  Object.assign(settings, readSettings());
   applySettings();
 }

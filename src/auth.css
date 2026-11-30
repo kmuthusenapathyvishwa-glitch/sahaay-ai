@@ -1,0 +1,202 @@
+/* ─── Auth, Profile Menu & Account Settings ─── */
+.auth-page {
+  max-width: 30rem;
+  margin-top: clamp(1.1rem, 4vw, 2.5rem);
+  margin-bottom: clamp(2rem, 6vw, 4rem);
+}
+
+.auth-page .page-heading h1 { color: var(--ink); }
+.auth-form, .auth-field { display: grid; gap: .45rem; }
+.auth-form { gap: 1rem; }
+.auth-form .button { width: 100%; }
+
+.auth-password {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .45rem;
+}
+
+.auth-field input,
+.profile-edit input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--target-size);
+  padding: .68rem .85rem;
+  border: 1px solid rgba(148, 175, 232, 0.35);
+  border-radius: .85rem;
+  background: var(--soft);
+  color: var(--ink);
+  transition: border-color 200ms ease, box-shadow 200ms ease, background 200ms ease;
+}
+.auth-field input:focus,
+.profile-edit input:focus {
+  background: #ffffff;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.auth-field input[aria-invalid="true"] { border-color: #dc2626; }
+
+.auth-error, .auth-hint { font-size: .9rem; overflow-wrap: anywhere; }
+.auth-error { color: #b91c1c; font-weight: 750; }
+.auth-error:empty,
+.auth-form .status:empty,
+[data-preference-status]:empty,
+[data-preference-error]:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[data-preference-status]:not(:empty),
+[data-preference-error]:not(:empty) {
+  margin-top: .75rem;
+}
+
+.auth-links { display: grid; gap: .65rem; margin-top: 1.2rem; font-size: .9rem; }
+.auth-links a {
+  color: var(--accent);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.auth-links a:hover { color: var(--indigo); }
+
+/* ─── Header Account Controls ─── */
+.nav-wrap.has-account { grid-template-columns: minmax(0, 1fr) auto auto; }
+.account-menu { justify-self: end; }
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .45rem;
+}
+.account-actions a[aria-current="page"].secondary {
+  color: var(--accent);
+  border-color: var(--line-strong);
+  background: rgba(37, 99, 235, 0.09);
+}
+
+.profile-menu { position: relative; }
+.profile-trigger {
+  width: var(--target-size);
+  height: var(--target-size);
+  padding: 0;
+  border-radius: 50%;
+  background: var(--icon-mint);
+  border-color: rgba(147, 197, 253, 0.55);
+  color: var(--accent);
+}
+[data-mobility="true"] .profile-trigger { width: 3.3rem; height: 3.3rem; }
+.profile-trigger:hover:not(:disabled),
+.profile-trigger[aria-expanded="true"] {
+  background: #ffffff;
+  border-color: var(--accent);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.16);
+}
+
+.profile-panel {
+  position: absolute;
+  z-index: 30;
+  inset-block-start: calc(100% + .6rem);
+  inset-inline-end: 0;
+  width: min(18.5rem, calc(100vw - 2rem));
+  padding: .45rem;
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  border-radius: 1.15rem;
+  background: var(--surface-elevated);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: var(--shadow-elevated);
+}
+.profile-identity {
+  padding: .65rem .75rem;
+  margin-bottom: .3rem;
+  border-bottom: 1px solid var(--line);
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+.profile-action {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--target-size);
+  padding: .5rem .75rem;
+  border: 0;
+  border-radius: .8rem;
+  background: transparent;
+  color: var(--ink);
+  font-size: .9rem;
+  font-weight: 700;
+  text-align: start;
+  transition: background 180ms ease, color 180ms ease;
+}
+[data-mobility="true"] .profile-action { min-height: 3.3rem; }
+.profile-action:hover,
+.profile-action[aria-current="page"] {
+  background: rgba(37, 99, 235, 0.08);
+  color: var(--accent);
+}
+.profile-action:focus-visible { outline-offset: -3px; }
+.profile-panel .auth-error:not(:empty) { padding: .45rem .75rem; margin: 0; }
+
+/* ─── Profile & Account Details ─── */
+.profile-details { max-width: 42rem; }
+.profile-details dl { display: grid; gap: 1rem; margin: 0; }
+.profile-details dt { font-weight: 750; color: var(--ink); }
+.profile-details dd { margin: .2rem 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.profile-edit {
+  display: grid;
+  gap: .45rem;
+  margin-top: 1.35rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.profile-edit input { max-width: 26rem; }
+
+/* ─── High Contrast Overrides ─── */
+[data-contrast="true"] .auth-field input,
+[data-contrast="true"] .auth-field input:focus,
+[data-contrast="true"] .profile-edit input,
+[data-contrast="true"] .profile-edit input:focus,
+[data-contrast="true"] .profile-panel,
+[data-contrast="true"] .profile-trigger,
+[data-contrast="true"] .profile-trigger:hover:not(:disabled),
+[data-contrast="true"] .profile-trigger[aria-expanded="true"] {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  box-shadow: none;
+}
+[data-contrast="true"] .profile-action { color: var(--ink); }
+[data-contrast="true"] .profile-action:hover,
+[data-contrast="true"] .profile-action[aria-current="page"] {
+  background: var(--accent);
+  color: var(--on-green);
+}
+[data-contrast="true"] .auth-error { color: #ffd6d6; }
+[data-contrast="true"] .auth-field input[aria-invalid="true"] { border-color: currentColor; }
+
+/* ─── Responsive Navigation with Account Controls ─── */
+@media (max-width: 900px) {
+  .nav-wrap.has-entry-links { grid-template-columns: minmax(0, 1fr) auto; }
+  .has-entry-links .account-menu { grid-column: 1 / -1; justify-self: end; }
+}
+
+@media (max-width: 700px) {
+  .nav-wrap.has-account,
+  .nav-wrap:has(.profile-menu) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .account-menu:has(.profile-menu) { grid-column: 2; grid-row: 1; }
+  .has-entry-links .account-menu { grid-column: 1 / -1; grid-row: auto; justify-self: stretch; }
+  .has-entry-links .account-actions { justify-content: flex-end; }
+  .has-account .nav-links { grid-column: 1 / -1; }
+}
+
+@media (max-width: 540px) {
+  .auth-page { padding-inline: .15rem; }
+}

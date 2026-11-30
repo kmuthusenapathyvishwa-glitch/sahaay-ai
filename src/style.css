@@ -41,6 +41,7 @@ h1, h2 { font-family: var(--heading-font); font-weight: 700; line-height: 1.12; 
 
 .header {
   position: relative;
+  z-index: 20;
   margin-top: 1.25rem;
   background: rgba(255, 255, 255, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.9);

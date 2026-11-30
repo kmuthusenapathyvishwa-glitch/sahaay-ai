@@ -326,6 +326,23 @@ const CUSTOM_SVGS = {
       <circle class="svg-secondary" cx="12" cy="12" r="2.2" stroke-width="1.5"/>
     `,
   },
+
+  'user-round': {
+    viewBox: '0 0 24 24',
+    body: `
+      <circle class="svg-fill-soft" cx="12" cy="8.2" r="3.8" stroke="currentColor" stroke-width="1.75"/>
+      <path class="svg-fill-soft" d="M5 19.6a7 7 0 0 1 14 0" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+      <circle class="svg-node" cx="17.8" cy="5.8" r="1.15"/>
+    `,
+  },
+
+  shield: {
+    viewBox: '0 0 24 24',
+    body: `
+      <path class="svg-fill-soft" d="M12 3.8l7 3v5.4c0 4.3-2.9 7.5-7 8.8-4.1-1.3-7-4.5-7-8.8V6.8l7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      <path class="svg-secondary" d="M9.4 12.2l1.8 1.8 3.6-3.8" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    `,
+  },
 };
 
 export function icon(name, extraClass = '') {
