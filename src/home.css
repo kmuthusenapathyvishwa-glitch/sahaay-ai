@@ -1,0 +1,85 @@
+.hero {
+  position: relative; isolation: isolate; overflow: hidden; margin-top: 1rem;
+  border-radius: var(--panel-radius);
+  background: radial-gradient(ellipse at 50% 46%, #f9fdf8 12%, #eff7ee 58%, var(--page) 100%);
+}
+.hero-decoration { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.hero-decoration::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 44% 65% at 7% 100%, #b5dac7 0%, #dceee2 42%, transparent 100%),
+    radial-gradient(ellipse 40% 68% at 97% 23%, #d2e8d2 0%, transparent 100%);
+}
+.hero-decoration::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at center, #286f4e 1px, transparent 1.4px) 0 0 / 7px 7px;
+  mask-image:
+    radial-gradient(ellipse 24% 40% at 9% 93%, #000a, #0006 39%, transparent 100%),
+    radial-gradient(ellipse 24% 45% at 94% 21%, #0008, #0004 43%, transparent 100%);
+  opacity: .48;
+}
+.hero-content {
+  display: grid; justify-items: center; gap: 1.55rem; text-align: center;
+  padding: clamp(2.4rem, 6.6vw, 5.3rem) clamp(.9rem, 4vw, 2rem);
+}
+.hero-workspace { width: min(100%, 35rem); }
+.hero h1 { font-size: clamp(2.35rem, 5vw, 4.5rem); line-height: 1.04; letter-spacing: -.035em; }
+.hero h1 em { font-style: normal; color: var(--green); }
+.hero-copy { margin: .85rem auto 0; color: var(--muted); max-width: 43ch; font-size: 1.05rem; }
+.composer {
+  display: flex; align-items: center; gap: .35rem; padding: .38rem; min-width: 0; margin: 0;
+  border-radius: 1.05rem; border: 1px solid var(--control-line);
+  background: var(--surface); box-shadow: 0 8px 24px #315b4210;
+}
+:root[data-contrast="true"] .composer { box-shadow: none; }
+.composer textarea {
+  flex: 1; min-width: 0; height: var(--target-size); margin: 0; padding: .6rem .55rem;
+  border: 0; resize: none; background: transparent; font-size: 1rem;
+}
+.composer textarea:focus-visible { outline-offset: -2px; }
+.compose-actions .button { padding-inline: .65rem; }
+.compose-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .45rem; }
+.mic-button { background: var(--soft); color: var(--green); }
+.mic-button[data-listening="true"] { box-shadow: inset 0 0 0 2px var(--green); }
+.send-button, .send-button:hover:not(:disabled) { background: var(--green); color: var(--on-green); border-color: var(--green); }
+.send-button:hover:not(:disabled) { filter: brightness(.88); }
+.status { margin-top: .5rem; font-weight: 650; color: var(--green); font-size: .9rem; }
+.status:empty { margin: 0; }
+.suggestions { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; margin-top: .6rem; }
+.hero .suggestions { justify-content: center; }
+.chip { padding: .4rem .6rem; border: 0; background: transparent; font-size: .85rem; color: var(--green); text-decoration: underline; text-underline-offset: .2em; }
+[data-contrast="true"] .hero { background: var(--soft); }
+[data-contrast="true"] .hero-decoration { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-decoration { animation: reveal-halo 850ms ease-out both; }
+  .hero-decoration::before { transition: transform 750ms ease-out; }
+  .hero-decoration::after { animation: drift-dots 3.6s ease-out both; transition: scale 750ms ease-out, opacity 750ms ease-out; }
+  .hero:focus-within .hero-decoration::after { opacity: .76; }
+  @media (hover: hover) and (pointer: fine) {
+    .hero:hover .hero-decoration::before { transform: scale(1.055) translateY(-.3rem); }
+    .hero:hover .hero-decoration::after { scale: 1.055; opacity: .8; }
+  }
+  .button, .tool-card { transition: background-color 160ms ease-out, border-color 160ms ease-out; }
+}
+@keyframes reveal-halo {
+  from { opacity: .45; transform: translateY(.6rem) scale(1.03); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes drift-dots {
+  0% { translate: -1.1rem .6rem; }
+  65% { translate: .35rem -.25rem; }
+  100% { translate: 0 0; }
+}
+@media (max-width: 800px) {
+  .hero h1 { font-size: clamp(2.05rem, 8.75vw, 3.6rem); }
+}
+@media (max-width: 480px) {
+  .hero { margin-top: .65rem; }
+  .hero-content { gap: 1.15rem; }
+}
+
+@media (max-width: 360px) {
+  .composer { display: grid; }
+  .composer textarea { width: 100%; }
+}
