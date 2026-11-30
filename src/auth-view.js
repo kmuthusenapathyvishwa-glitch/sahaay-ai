@@ -5,7 +5,7 @@ export const accountPages = {
   login: {
     title: 'Log in',
     kicker: 'ACCOUNT // LOG IN',
-    description: 'Sign in to use your Sahaay AI tools.',
+    description: 'Sign in to sync your accessibility preferences across devices.',
     submit: 'Log in',
     pending: 'Logging in…',
     links: () => '<a href="#/forgot-password">Forgot your password?</a><span>New to Sahaay AI? <a href="#/signup">Create an account</a></span>',
@@ -13,7 +13,7 @@ export const accountPages = {
   signup: {
     title: 'Create an account',
     kicker: 'ACCOUNT // SIGN UP',
-    description: 'Create an account to use Sahaay AI.',
+    description: 'Create an account to save and sync your accessibility preferences.',
     submit: 'Sign up',
     pending: 'Creating account…',
     links: () => '<span>Already have an account? <a href="#/login">Log in</a></span>',
@@ -60,6 +60,7 @@ function passwordField(name, label, isNew, hint = '') {
 export function accountView(route) {
   const { title, kicker, description, submit, links } = accountPages[route];
   const isNew = route === 'signup' || route === 'reset-password';
+  const guestLink = '<a class="button secondary" href="#/tools">Continue as guest</a>';
   return `<section class="page auth-page" aria-labelledby="page-title">
     ${route === 'reset-password' ? '' : `<a class="back-link" href="#/home">${icon('arrow-left')} Back to home</a>`}
     <div class="page-heading">
@@ -68,7 +69,7 @@ export function accountView(route) {
       <p>${description}</p>
     </div>
     <div class="panel auth-panel">
-      <form class="auth-form" data-auth-form="${route}" novalidate>
+      ${auth.configured ? `<form class="auth-form" data-auth-form="${route}" novalidate>
         ${route === 'reset-password' ? '' : `<div class="auth-field">
           <label for="auth-email">Email address</label>
           <input id="auth-email" name="email" type="email" autocomplete="email" autocapitalize="none" required aria-describedby="auth-email-error">
@@ -81,7 +82,9 @@ export function accountView(route) {
         <p class="auth-error" role="alert" data-auth-error></p>
         <p class="status" role="status" data-auth-message></p>
       </form>
-      <div class="auth-links">${links()}</div>
+      <div class="auth-links">${links()}${route === 'reset-password' ? '' : guestLink}</div>` : `
+      <p role="status">Account sign-in is unavailable right now. You can still use all Sahaay tools as a guest.</p>
+      <div class="actions">${guestLink}</div>`}
     </div>
   </section>`;
 }
@@ -212,17 +215,12 @@ export function bindAccountControls(app, onRedirect) {
 }
 
 /**
- * Display a session notice or Supabase setup warning on account views.
+ * Display a session notice on account views.
  */
 export function showAccountNotice(app, notice) {
   if (notice?.message) {
     const selector = notice.status ? '[data-auth-message]' : '[data-auth-error]';
     const target = app.querySelector(selector);
     if (target) target.textContent = notice.message;
-  } else if (!auth.configured) {
-    const target = app.querySelector('[data-auth-error]');
-    if (target) {
-      target.textContent = 'Account access is unavailable until Supabase is configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local (see README).';
-    }
   }
 }

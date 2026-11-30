@@ -72,6 +72,7 @@ const pages = {
   profile: 'My Profile',
   'account-settings': 'Account Settings',
 };
+const accountOnlyRoutes = new Set(['profile', 'account-settings']);
 const createInitialState = () => ({
   question: '',
   voice: '',
@@ -495,7 +496,10 @@ function preferencesStatusPage(failed) {
 function settingsPage(setup) {
   const envGemini = hasEnvGeminiKey();
   const envWispr = hasEnvWisprToken();
-  return page(setup ? 'Make Sahaay yours' : 'Accessibility settings', 'Choose any combination of preferences. Changes take effect and sync to your account as you make them.', `
+  const storageDescription = auth.session
+    ? 'Changes take effect and sync to your account.'
+    : 'Changes take effect immediately and stay in this browser.';
+  return page(setup ? 'Make Sahaay yours' : 'Accessibility settings', 'Choose any combination of preferences. ' + storageDescription, `
     <section class="panel settings-panel" data-form="preferences">
       <fieldset><legend>Accessibility preferences</legend><div class="preferences">
         ${modes.map(([id, glyph, title, description]) => `<label class="preference"><span class="tool-icon mint">${icon(glyph)}</span><span><strong id="preference-${id}">${title}</strong><span class="muted" id="description-${id}">${description}</span></span>
@@ -753,7 +757,7 @@ function navigate() {
   } else if (next === 'reset-password') {
     current = 'forgot-password';
     accountNotice = { route: current, message: 'Request a reset link to choose a new password.' };
-  } else if (appRoute && next !== 'home' && !session) {
+  } else if (accountOnlyRoutes.has(next) && !session) {
     rememberRoute(next);
     current = 'login';
   } else if (current === 'home' && !session) {
@@ -1098,12 +1102,6 @@ async function submitQuestion(form) {
   const input = document.getElementById(field).value.trim();
   const hasAttachment = Boolean(state.attachedFile || state.attachedUrl);
   if ((!input && !hasAttachment) || state.pending) return;
-  if (!auth.session) {
-    state.voice = input;
-    location.hash = '/voice';
-    return;
-  }
-
   const liveSession = field === 'voice' && state.liveActive ? getActiveLiveSession() : null;
   if (liveSession) {
     const attachedSource = state.attachedFile || state.attachedUrl;
@@ -1370,12 +1368,6 @@ app.addEventListener('submit', event => {
 });
 
 app.addEventListener('click', event => {
-  if (event.target.closest('#composer-upload') && !auth.session) {
-    event.preventDefault();
-    state.voice = state.question || '';
-    location.hash = '/voice';
-    return;
-  }
   const control = event.target.closest('[data-action]');
   if (!control) return;
   const { action, target } = control.dataset;
@@ -1386,14 +1378,7 @@ app.addEventListener('click', event => {
         navigate();
       }
       break;
-    case 'mic':
-      if (!auth.session) {
-        state.voice = state[target] || '';
-        location.hash = '/voice';
-      } else {
-        toggleMic(target);
-      }
-      break;
+    case 'mic': toggleMic(target); break;
     case 'live-start': void beginLiveVoice(); break;
     case 'live-stop': stopLiveSession(); break;
     case 'live-mute': {
@@ -1453,14 +1438,7 @@ app.addEventListener('click', event => {
     case 'ocr': void readImage('ocr'); break;
     case 'describe': void readImage('describe'); break;
     case 'live-camera': void openLiveCamera('image'); break;
-    case 'composer-camera':
-      if (!auth.session) {
-        state.voice = state[target] || '';
-        location.hash = '/voice';
-      } else {
-        void openLiveCamera('composer', target);
-      }
-      break;
+    case 'composer-camera': void openLiveCamera('composer', target); break;
     case 'clear-attachment':
       clearComposerAttachment();
       render();
