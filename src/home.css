@@ -74,12 +74,13 @@
 @media (max-width: 800px) {
   .hero h1 { font-size: clamp(2.05rem, 8.75vw, 3.6rem); }
 }
-@media (max-width: 480px) {
+@media (max-width: 540px) {
   .hero { margin-top: .65rem; }
-  .hero-content { gap: 1.15rem; }
-}
-
-@media (max-width: 360px) {
-  .composer { display: grid; }
-  .composer textarea { width: 100%; }
+  .hero-content { gap: 1.1rem; padding-block: 1.8rem 1rem; }
+  .hero h1 { font-size: clamp(1.95rem, 8.3vw, 3rem); }
+  .hero-copy { font-size: 1rem; }
+  .composer { display: grid; border-radius: .95rem; }
+  .composer textarea { width: 100%; height: max(3.75rem, var(--target-size)); padding: .55rem; }
+  .compose-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compose-actions .button { padding-inline: .3rem; }
 }

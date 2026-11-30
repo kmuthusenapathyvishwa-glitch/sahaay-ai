@@ -41,8 +41,8 @@ function nav() {
     <nav aria-label="Main navigation" class="nav-links">
       ${[['home', 'Home'], ['voice', 'Assistant'], ['tools', 'Tools']].map(([key, label]) =>
     `<a href="#/${key}" ${route === key ? 'aria-current="page"' : ''}>${label}</a>`).join('')}
+      <a class="button nav-settings" href="#/settings" ${route === 'settings' ? 'aria-current="page"' : ''}>${icon('settings')}<span>Accessibility</span></a>
     </nav>
-    <a class="button nav-settings" href="#/settings" ${route === 'settings' ? 'aria-current="page"' : ''}>${icon('settings')}<span>Accessibility</span></a>
   </div></header>`;
 }
 
@@ -196,8 +196,8 @@ function settingsPage(setup) {
   return page(setup ? 'Make Sahaay yours' : 'Accessibility settings', 'Choose any combination of preferences. Changes take effect as you make them.', `
     <section class="panel settings-panel">
       <fieldset><legend>Accessibility preferences</legend><div class="preferences">
-        ${modes.map(([id, glyph, title, description]) => `<label class="preference"><span class="tool-icon mint">${icon(glyph)}</span><span><strong>${title}</strong><span class="muted">${description}</span></span>
-          <input type="checkbox" name="mode" value="${id}" ${active(id) ? 'checked' : ''}></label>`).join('')}
+        ${modes.map(([id, glyph, title, description]) => `<label class="preference"><span class="tool-icon mint">${icon(glyph)}</span><span><strong id="preference-${id}">${title}</strong><span class="muted" id="description-${id}">${description}</span></span>
+          <input type="checkbox" name="mode" value="${id}" aria-labelledby="preference-${id}" aria-describedby="description-${id}" ${active(id) ? 'checked' : ''}></label>`).join('')}
       </div></fieldset>
       <fieldset><legend>Display and language</legend><div class="setting-grid">
         <label for="language">Speech language<select id="language">
