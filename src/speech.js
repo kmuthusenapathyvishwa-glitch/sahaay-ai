@@ -1,3 +1,5 @@
+import { base64ToBytes, createGeminiClient, formatGeminiError } from './gemini.js';
+
 const engine = window.speechSynthesis;
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const recognitionErrors = {
@@ -11,6 +13,9 @@ const recognitionErrors = {
 let recognition;
 let utterance;
 let isPaused = false;
+let activeAudio;
+let activeAudioUrl;
+let playbackJobId = 0;
 
 export function cancelListening() {
   const previous = recognition;
@@ -69,14 +74,42 @@ export function toggleListening({ language, continuous, existing, onText, onStat
   }
 }
 
+function cleanupAudioElement() {
+  if (activeAudio) {
+    activeAudio.onended = null;
+    activeAudio.onerror = null;
+    activeAudio.pause();
+    activeAudio.src = '';
+    activeAudio = undefined;
+  }
+  if (activeAudioUrl) {
+    URL.revokeObjectURL(activeAudioUrl);
+    activeAudioUrl = undefined;
+  }
+}
+
 export function cancelPlayback() {
+  playbackJobId += 1;
+  cleanupAudioElement();
   if (!utterance) return;
   utterance = undefined;
   isPaused = false;
-  engine.cancel();
+  engine?.cancel();
 }
 
 export function togglePlayback(onState) {
+  if (activeAudio) {
+    if (activeAudio.paused) {
+      void activeAudio.play().then(
+        () => onState('playing', 'Reading aloud with Gemini TTS…'),
+        () => onState('paused', 'Could not resume audio playback.'),
+      );
+    } else {
+      activeAudio.pause();
+      onState('paused', 'Playback paused.');
+    }
+    return;
+  }
   if (!utterance) return;
   isPaused = !isPaused;
   if (isPaused) engine.pause();
@@ -84,10 +117,9 @@ export function togglePlayback(onState) {
   onState(isPaused ? 'paused' : 'playing', isPaused ? 'Playback paused.' : 'Reading aloud…');
 }
 
-export function playText(text, language, rate, onState) {
-  cancelPlayback();
+function playWithBrowserSpeech(text, language, rate, onState, prefixMessage = '') {
   if (!engine || !window.SpeechSynthesisUtterance) {
-    onState('idle', 'Speech playback is unavailable here. You can read the text on screen.');
+    onState('idle', prefixMessage || 'Speech playback is unavailable here. You can read the text on screen.');
     return;
   }
 
@@ -109,6 +141,91 @@ export function playText(text, language, rate, onState) {
   speech.onend = () => finish('Playback finished.');
   speech.onerror = () => finish('This voice could not play. You can read the text or try the prerecorded sample in Speech tools.');
   utterance = speech;
-  onState('playing', 'Reading aloud…');
+  onState('playing', prefixMessage ? `${prefixMessage} Reading with browser voice…` : 'Reading aloud…');
   try { engine.speak(speech); } catch { speech.onerror(); }
+}
+
+/**
+ * Convert text to speech using Gemini TTS (gemini-3.8-flash-lite-tts) when a Gemini API key
+ * is available, falling back to browser SpeechSynthesis offline or on error.
+ */
+export async function playText(text, language, rate, onState, { geminiKey = '', voice = 'Kore' } = {}) {
+  cancelPlayback();
+  const jobId = playbackJobId;
+  const numericRate = Number(rate) || 1;
+
+  if (!geminiKey) {
+    playWithBrowserSpeech(text, language, numericRate, onState);
+    return;
+  }
+
+  onState('loading', 'Generating speech with Gemini TTS…');
+  try {
+    const client = createGeminiClient(geminiKey, { apiVersion: 'v1beta' });
+    const interaction = await client.interactions.create({
+      model: 'gemini-3.8-flash-lite-tts',
+      input: [{
+        type: 'user_input',
+        content: [{
+          type: 'text',
+          text,
+        }],
+      }],
+      response_format: { type: 'audio' },
+      generation_config: {
+        speech_config: [{ voice: voice || 'Kore' }],
+      },
+    });
+    if (jobId !== playbackJobId) return;
+
+    const outputAudio = interaction.output_audio;
+    if (!outputAudio?.data) {
+      throw new Error('Gemini TTS did not return audio data.');
+    }
+
+    const bytes = base64ToBytes(outputAudio.data);
+    const blob = new Blob([bytes], { type: outputAudio.mime_type || 'audio/wav' });
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audio.playbackRate = numericRate;
+    audio.preservesPitch = true;
+
+    activeAudio = audio;
+    activeAudioUrl = url;
+
+    audio.onended = () => {
+      if (activeAudio !== audio) return;
+      cleanupAudioElement();
+      onState('idle', 'Playback finished.');
+    };
+    audio.onerror = () => {
+      if (activeAudio !== audio) return;
+      cleanupAudioElement();
+      playWithBrowserSpeech(text, language, numericRate, onState, 'Gemini audio failed to play.');
+    };
+
+    try {
+      await audio.play();
+      if (jobId !== playbackJobId) {
+        cleanupAudioElement();
+        return;
+      }
+      onState('playing', `Reading aloud with Gemini TTS (${voice || 'Kore'})…`);
+    } catch (playErr) {
+      if (jobId !== playbackJobId) {
+        cleanupAudioElement();
+        return;
+      }
+      cleanupAudioElement();
+      if (playErr?.name === 'NotAllowedError') {
+        onState('idle', 'Audio ready, but browser blocked autoplay. Select Read aloud to play.');
+      } else {
+        playWithBrowserSpeech(text, language, numericRate, onState, 'Gemini audio blocked.');
+      }
+    }
+  } catch (err) {
+    if (jobId !== playbackJobId) return;
+    const message = formatGeminiError(err);
+    playWithBrowserSpeech(text, language, numericRate, onState, `Gemini TTS unavailable (${message}).`);
+  }
 }

@@ -1,5 +1,26 @@
 const storageKey = 'sahaay-settings';
-const defaults = { language: 'en-IN', size: 'default', contrast: false, modes: [] };
+
+export const geminiVoices = [
+  ['Kore', 'Kore (Firm, clear)'],
+  ['Aoede', 'Aoede (Breezy)'],
+  ['Sulafat', 'Sulafat (Warm)'],
+  ['Charon', 'Charon (Informative)'],
+  ['Puck', 'Puck (Upbeat)'],
+  ['Zephyr', 'Zephyr (Bright)'],
+];
+
+const defaults = {
+  language: 'en-IN',
+  size: 'default',
+  contrast: false,
+  modes: [],
+  flowMode: true,
+  autoSpeakImages: true,
+  geminiVoice: 'Kore',
+  wisprToken: '',
+  wisprEndpoint: '',
+  geminiKey: '',
+};
 
 export const languages = [
   ['en-IN', 'English (India)'],
@@ -25,6 +46,12 @@ function readSettings() {
       size: ['default', 'large', 'extra'].includes(saved.size) ? saved.size : defaults.size,
       contrast: saved.contrast === true,
       modes: Array.isArray(saved.modes) ? modes.map(([mode]) => mode).filter(mode => saved.modes.includes(mode)) : [],
+      flowMode: saved.flowMode !== false,
+      autoSpeakImages: saved.autoSpeakImages !== false,
+      geminiVoice: geminiVoices.some(([voice]) => voice === saved.geminiVoice) ? saved.geminiVoice : defaults.geminiVoice,
+      wisprToken: typeof saved.wisprToken === 'string' ? saved.wisprToken : '',
+      wisprEndpoint: typeof saved.wisprEndpoint === 'string' ? saved.wisprEndpoint : '',
+      geminiKey: typeof saved.geminiKey === 'string' ? saved.geminiKey : '',
     };
   } catch {
     return { ...defaults };
@@ -33,6 +60,14 @@ function readSettings() {
 
 export const settings = readSettings();
 export const active = mode => settings.modes.includes(mode);
+
+const envValue = key => (import.meta.env?.[key] || '').trim();
+
+export const hasEnvGeminiKey = () => Boolean(envValue('VITE_GEMINI_API_KEY'));
+export const hasEnvWisprToken = () => Boolean(envValue('VITE_WISPR_TOKEN'));
+export const getGeminiKey = () => settings.geminiKey.trim() || envValue('VITE_GEMINI_API_KEY');
+export const getWisprToken = () => settings.wisprToken.trim() || envValue('VITE_WISPR_TOKEN');
+export const getWisprEndpoint = () => settings.wisprEndpoint.trim() || envValue('VITE_WISPR_ENDPOINT');
 
 export function applySettings() {
   const { dataset } = document.documentElement;
